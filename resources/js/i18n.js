@@ -110,6 +110,15 @@ const en = {
     download: 'Download', not_ready: 'Not available yet', journal: 'Case diary', add_note: 'Add note', note_text: 'Note',
     journal_kind: { note: 'note', submitted: 'complaint filed', responded: 'operator replied', regulator_filed: 'filed with RATEL' },
     disclaimer: 'This program prepares documentation and computes deadlines from commonly applicable values. It is not legal advice. Check the deadlines in your contract and in current regulations.',
+    a: {
+        title: 'Remote access', intro: 'On the home network the dashboard is open. From outside, a client must use the HTTPS port and present an access token (the phone app) or the password (a browser). Create one token per device so each can be revoked on its own.',
+        home: 'At home', remote: 'Away from home', external_ip: 'external IP or hostname', fingerprint: 'Certificate SHA-256', instance: 'Installation ID',
+        no_cert: 'no certificate found — HTTPS is not set up on this device',
+        forward_hint: 'On the router, forward an external port to this device’s port :port only. Never forward :http — plain HTTP is refused from outside anyway. The certificate is self-signed: check that the app shows this same fingerprint when pairing.',
+        name: 'Name', starts: 'Starts with', created: 'Created', last_used: 'Last used', never: 'never', revoke: 'Revoke', revoke_confirm: 'Revoke the token “:name”? The device using it loses access immediately.',
+        new_token: 'Token for “:name”', shown_once: 'Copy it into the app now. It is shown only once and cannot be recovered.',
+        new_name: 'New token', name_placeholder: 'e.g. My phone', create: 'Create token',
+    },
     settings_saved: 'Saved — the monitor picks the changes up within a few seconds.',
     s: {
         network: 'Network', interface: 'Interface to monitor', interface_hint: 'empty = follow the default route (e.g. eth0, wlan0)',
@@ -195,6 +204,15 @@ const sr = {
     download: 'Preuzmi', not_ready: 'Još nije dostupno', journal: 'Dnevnik predmeta', add_note: 'Dodaj belešku', note_text: 'Beleška',
     journal_kind: { note: 'beleška', submitted: 'prigovor podnet', responded: 'operater odgovorio', regulator_filed: 'podneto RATEL-u' },
     disclaimer: 'Ovaj program priprema dokumentaciju i računa rokove prema uobičajenim vrednostima. Nije pravni savet. Proverite rokove u svom ugovoru i u važećim propisima.',
+    a: {
+        title: 'Pristup spolja', intro: 'U kućnoj mreži kontrolna tabla je otvorena. Spolja klijent mora da koristi HTTPS port i da pošalje pristupni token (aplikacija na telefonu) ili lozinku (pregledač). Napravite po jedan token za svaki uređaj, da svaki možete zasebno da opozovete.',
+        home: 'Kod kuće', remote: 'Van kuće', external_ip: 'spoljna IP adresa ili ime', fingerprint: 'SHA-256 sertifikata', instance: 'ID instalacije',
+        no_cert: 'sertifikat nije pronađen — HTTPS nije podešen na ovom uređaju',
+        forward_hint: 'Na ruteru prosledite spoljni port samo na port :port ovog uređaja. Nikada ne prosleđujte :http — običan HTTP se spolja ionako odbija. Sertifikat je samopotpisan: pri uparivanju proverite da aplikacija prikazuje isti ovaj otisak.',
+        name: 'Naziv', starts: 'Počinje sa', created: 'Napravljen', last_used: 'Poslednji put korišćen', never: 'nikada', revoke: 'Opozovi', revoke_confirm: 'Opozvati token „:name”? Uređaj koji ga koristi odmah gubi pristup.',
+        new_token: 'Token za „:name”', shown_once: 'Odmah ga prepišite u aplikaciju. Prikazuje se samo jednom i ne može se povratiti.',
+        new_name: 'Novi token', name_placeholder: 'npr. Moj telefon', create: 'Napravi token',
+    },
     settings_saved: 'Sačuvano — nadzor preuzima izmene za nekoliko sekundi.',
     s: {
         network: 'Mreža', interface: 'Interfejs koji se nadzire', interface_hint: 'prazno = prati podrazumevanu rutu (npr. eth0, wlan0)',

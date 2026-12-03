@@ -14,6 +14,16 @@ return [
     // Optional HTTP Basic password for the dashboard and API (user: "monitor").
     'password' => env('MONITOR_PASSWORD'),
 
+    // Requests from outside the home network are refused over plain HTTP. Only switch this
+    // on when something else in front of the Pi already provides the encryption (a VPN,
+    // a TLS-terminating proxy on another machine).
+    'allow_remote_http' => (bool) env('MONITOR_ALLOW_REMOTE_HTTP', false),
+
+    // Certificate the HTTPS port serves; its fingerprint is what the phone app pins.
+    'tls_cert' => env('MONITOR_TLS_CERT', '/etc/pinetmonitor/cert.pem'),
+    'http_port' => (int) env('MONITOR_HTTP_PORT', 8080),
+    'https_port' => (int) env('MONITOR_HTTPS_PORT', 8443),
+
     // Defaults for everything editable on the Settings page.
     'defaults' => [
         'interface' => null,                 // null = follow the default route

@@ -2,6 +2,8 @@
 
 namespace App\Http\Controllers;
 
+use App\Http\Middleware\MonitorAccess;
+use App\Models\ApiToken;
 use App\Models\CaseJournalEntry;
 use App\Models\ComplaintCase;
 use App\Models\Gap;
@@ -21,6 +23,7 @@ use App\Monitor\Speed\SpeedtestCli;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Str;
 
 class ApiController extends Controller
 {
@@ -30,6 +33,72 @@ class ApiController extends Controller
         app()->setLocale($locale);
 
         return $locale;
+    }
+
+    // ---------------------------------------------------------------- access
+
+    /** Random id created once per installation: lets a client tell that two addresses are the same device. */
+    private function instanceId(): string
+    {
+        return Cache::rememberForever('instance_id', fn () => (string) Setting::query()->firstOrCreate(
+            ['key' => 'instance_id'], ['value' => (string) Str::uuid()],
+        )->value);
+    }
+
+    /** Small and cheap: what a client polls to see that the monitor is reachable and what it says. */
+    public function health(Request $r)
+    {
+        $raw = @file_get_contents(MonitorEngine::statusFile());
+        $status = $raw ? json_decode($raw, true) : null;
+        $running = $status !== null && microtime(true) - ($status['updated_at'] ?? 0) < 15;
+
+        return response()->json([
+            'app' => 'PiNetMonitor', 'api' => 1, 'version' => MonitorEngine::VERSION,
+            'instance_id' => $this->instanceId(),
+            'time' => microtime(true),
+            'via' => MonitorAccess::isLocal((string) $r->ip()) ? 'local' : 'remote',
+            'running' => $running,
+            'state' => $running ? $status['state'] ?? null : null,
+            'severity' => $running ? $status['severity'] ?? null : null,
+            'domain' => $running ? $status['domain'] ?? null : null,
+            'since' => $running ? $status['since'] ?? null : null,
+            'session' => $running && isset($status['session']) ? ['id' => $status['session']['id'] ?? null, 'name' => $status['session']['name'] ?? null] : null,
+        ]);
+    }
+
+    public function access(Request $r)
+    {
+        $cert = (string) config('monitor.tls_cert');
+        $pem = is_readable($cert) ? (string) file_get_contents($cert) : '';
+        $fingerprint = $pem !== '' ? openssl_x509_fingerprint($pem, 'sha256') : false;
+
+        return [
+            'instance_id' => $this->instanceId(),
+            'tokens' => ApiToken::query()->orderBy('id')->get(),
+            'password_set' => (string) config('monitor.password') !== '',
+            'http_port' => config('monitor.http_port'), 'https_port' => config('monitor.https_port'),
+            'tls_fingerprint' => $fingerprint ? strtoupper(implode(':', str_split($fingerprint, 2))) : null,
+            'via' => MonitorAccess::isLocal((string) $r->ip()) ? 'local' : 'remote',
+        ];
+    }
+
+    public function createToken(Request $r)
+    {
+        $data = $r->validate(['name' => 'required|string|max:60']);
+        if (ApiToken::query()->count() >= 20) {
+            abort(422, 'Too many tokens; revoke one first.');
+        }
+        [$row, $plain] = ApiToken::issue($data['name']);
+
+        // The only time the token itself leaves the device.
+        return ['token' => $plain] + $row->toArray();
+    }
+
+    public function revokeToken(ApiToken $token)
+    {
+        $token->delete();
+
+        return ['ok' => true];
     }
 
     // ------------------------------------------------------------------ live

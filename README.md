@@ -72,13 +72,13 @@ To update an installed Pi: `git pull && sudo bash deploy/install.sh`.
 Without git, copy the project instead:
 `rsync -a --exclude node_modules --exclude vendor --exclude .env --exclude 'database/*.sqlite*' --exclude storage/app/monitor ./ pi@raspberrypi.local:pinetmonitor/`
 
-The script installs PHP and tools, copies the app to `/opt/pinetmonitor`, runs migrations and installs
-two systemd services:
+The script installs PHP and tools, copies the app to `/opt/pinetmonitor`, runs migrations, creates a
+self-signed HTTPS certificate and sets up:
 
 | Service | What |
 |---|---|
 | `pinetmonitor` | the monitor daemon (starts at boot, restarts on failure) |
-| `pinetmonitor-web` | the dashboard on port 8080 |
+| `nginx` + `php-fpm` | the dashboard and API: port 8080 (HTTP, home network) and 8443 (HTTPS) |
 
 Open `http://<pi-address>:8080`. Logs: `journalctl -u pinetmonitor -f`.
 
@@ -96,6 +96,18 @@ Re-running the script updates the application and keeps the database and the evi
 - **Access control.** The dashboard has no login by default — it is meant for your home network.
   Set `MONITOR_PASSWORD` in `/opt/pinetmonitor/.env` (then `php artisan config:cache` and restart
   both services) to require HTTP Basic authentication. Do not expose it to the internet.
+- **Remote access.** To reach the Pi from outside, forward one external port on the router to the
+  Pi's port **8443** — never 8080. From a non-private address the app answers only over HTTPS and
+  only with a credential: an access token (`Authorization: Bearer …`, made in Settings → Remote
+  access or with `php artisan monitor:token create "My phone"`) or the `MONITOR_PASSWORD`. Ten wrong
+  attempts lock an address out for ten minutes. The certificate is self-signed; a client should pin
+  the SHA-256 fingerprint shown in Settings and printed by the installer. Port forwarding does not
+  work behind carrier-grade NAT (router's WAN address differs from your public one), and with a
+  changing public address you need a dynamic-DNS name. When the line is down the Pi is unreachable
+  from outside — that is the outage, not a fault of the app.
+- **API.** Everything the dashboard shows comes from `/api/v1/…` (see `routes/api.php`).
+  `GET /api/v1/health` is the cheap call for a client to poll; its `instance_id` is the same on
+  every address of one installation.
 - **Timezone.** `MONITOR_TIMEZONE` (default `Europe/Belgrade`) is used for reports, letters,
   session names and the speed-test schedule. Storage is UTC.
 - **Speed tests** use Cloudflare's public endpoint and as much data as the line can move in the

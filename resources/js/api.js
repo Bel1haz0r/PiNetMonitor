@@ -1,5 +1,5 @@
 async function request(method, path, body) {
-    const res = await fetch('/api/' + path, {
+    const res = await fetch('/api/v1/' + path, {
         method,
         headers: { Accept: 'application/json', ...(body ? { 'Content-Type': 'application/json' } : {}) },
         body: body ? JSON.stringify(body) : undefined,
@@ -20,4 +20,5 @@ export const api = {
     get: (path) => request('GET', path),
     post: (path, body) => request('POST', path, body ?? {}),
     put: (path, body) => request('PUT', path, body),
+    del: (path) => request('DELETE', path),
 };

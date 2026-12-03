@@ -37,7 +37,7 @@ export default function Evidence({ t, lang, status }) {
             api.post('sessions').then(() => setTimeout(() => { setSelected(null); loadSessions(); }, 4000));
         }
     };
-    const link = (what) => `/api/sessions/${selected}/export/${what}?lang=${lang}`;
+    const link = (what) => `/api/v1/sessions/${selected}/export/${what}?lang=${lang}`;
     const verdictTone = { upstream: 'border-l-bad', clean: 'border-l-ok', local_only: 'border-l-warn', insufficient: 'border-l-idle' }[session.verdict];
 
     return (

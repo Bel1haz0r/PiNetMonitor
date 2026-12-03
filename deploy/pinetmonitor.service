@@ -16,7 +16,7 @@ RestartSec=3
 # SIGTERM lets the daemon close the open incident and seal the chain entry.
 KillSignal=SIGTERM
 TimeoutStopSec=20
-# tmpfs directory for the live status file (/run/pinetmonitor), shared with the web unit.
+# tmpfs directory for the live status file (/run/pinetmonitor), shared with the dashboard (PHP-FPM).
 RuntimeDirectory=pinetmonitor
 RuntimeDirectoryPreserve=yes
 Environment=MONITOR_RUNTIME_DIR=/run/pinetmonitor

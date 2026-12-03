@@ -19,8 +19,9 @@ fi
 echo "==> Installing packages"
 apt-get update
 apt-get install -y --no-install-recommends \
-    php-cli php-sqlite3 php-curl php-xml php-mbstring php-zip php-gd \
-    composer unzip rsync iputils-ping iproute2 iw sqlite3 ca-certificates
+    php-cli php-fpm php-sqlite3 php-curl php-xml php-mbstring php-zip php-gd \
+    nginx openssl \
+    curl composer unzip rsync iputils-ping iproute2 iw sqlite3 ca-certificates
 
 # Optional second speed-measurement method: WITH_SPEEDTEST=1 sudo -E bash deploy/install.sh
 # installs Debian's open-source speedtest-cli. Ookla's own CLI comes from Ookla's
@@ -79,14 +80,54 @@ run php artisan view:cache
 
 echo "==> Installing systemd units"
 install -m 0644 deploy/pinetmonitor.service /etc/systemd/system/pinetmonitor.service
-install -m 0644 deploy/pinetmonitor-web.service /etc/systemd/system/pinetmonitor-web.service
+# Earlier versions served the dashboard with PHP's development server.
+if [[ -f /etc/systemd/system/pinetmonitor-web.service ]]; then
+    systemctl disable --now pinetmonitor-web.service || true
+    rm -f /etc/systemd/system/pinetmonitor-web.service
+fi
 systemctl daemon-reload
-systemctl enable --now pinetmonitor.service pinetmonitor-web.service
+systemctl enable pinetmonitor.service
+systemctl restart pinetmonitor.service
+
+IP=$(hostname -I | awk '{print $1}')
+
+echo "==> HTTPS certificate"
+CERT_DIR=/etc/pinetmonitor
+mkdir -p "$CERT_DIR"
+if [[ ! -f "$CERT_DIR/cert.pem" || ! -f "$CERT_DIR/key.pem" ]]; then
+    # Self-signed, ten years. Clients pin its fingerprint, so the names in it only
+    # matter to browsers; the external address is not known here anyway.
+    SAN="DNS:pinetmonitor,DNS:$(hostname),DNS:$(hostname).local"
+    [[ -n "$IP" ]] && SAN="${SAN},IP:${IP}"
+    openssl req -x509 -newkey ec -pkeyopt ec_paramgen_curve:prime256v1 -nodes -days 3650 \
+        -subj "/CN=pinetmonitor" -addext "subjectAltName=${SAN}" \
+        -keyout "$CERT_DIR/key.pem" -out "$CERT_DIR/cert.pem" 2>/dev/null
+fi
+chmod 600 "$CERT_DIR/key.pem"
+chmod 644 "$CERT_DIR/cert.pem"
+
+echo "==> Configuring PHP-FPM and nginx"
+PHP_V=$(php -r 'echo PHP_MAJOR_VERSION.".".PHP_MINOR_VERSION;')
+install -m 0644 deploy/php-fpm-pinetmonitor.conf "/etc/php/${PHP_V}/fpm/pool.d/pinetmonitor.conf"
+install -m 0644 deploy/nginx-pinetmonitor.conf /etc/nginx/sites-available/pinetmonitor
+ln -sf /etc/nginx/sites-available/pinetmonitor /etc/nginx/sites-enabled/pinetmonitor
+nginx -t
+systemctl enable "php${PHP_V}-fpm.service" nginx.service
+systemctl restart "php${PHP_V}-fpm.service"
+systemctl restart nginx.service
 
 sleep 3
-systemctl --no-pager --lines=0 status pinetmonitor.service pinetmonitor-web.service || true
-IP=$(hostname -I | awk '{print $1}')
+systemctl --no-pager --lines=0 status pinetmonitor.service "php${PHP_V}-fpm.service" nginx.service || true
+if command -v curl >/dev/null 2>&1; then
+    curl -fsS -o /dev/null "http://127.0.0.1:8080/api/v1/health" && echo "Dashboard answers on port 8080." \
+        || echo "WARNING: the dashboard did not answer on port 8080 - check: journalctl -u nginx -u php${PHP_V}-fpm" >&2
+fi
+FP=$(openssl x509 -in "$CERT_DIR/cert.pem" -noout -fingerprint -sha256 | cut -d= -f2)
 echo
-echo "PiNetMonitor is running. Dashboard: http://${IP}:8080  (or http://$(hostname).local:8080)"
+echo "PiNetMonitor is running."
+echo "At home:   http://${IP}:8080  (or http://$(hostname).local:8080)"
+echo "Remote:    https://<external address>:8443 - forward ONLY port 8443 on the router,"
+echo "           then create an access token in Settings > Remote access."
+echo "Certificate SHA-256: ${FP}"
 echo "Logs:    journalctl -u pinetmonitor -f"
 echo "Verify:  cd ${APP_DIR} && sudo -u ${APP_USER} php artisan evidence:verify"

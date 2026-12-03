@@ -1,11 +1,12 @@
 import { useEffect, useState } from 'react';
 import { api } from '../api';
+import Access from './Access';
 
 const LISTS = ['icmp_targets', 'tcp_targets', 'dns_public', 'speed_schedule'];
 const TIMING = ['interval_stable_ms', 'interval_suspect_ms', 'interval_burst_ms', 'interval_incident_ms', 'interval_recovery_ms',
     'probe_timeout_ms', 'probe_timeout_fast_ms', 'deep_interval_s', 'gap_threshold_s'];
 
-export default function Settings({ t }) {
+export default function Settings({ t, lang }) {
     const [form, setForm] = useState(null);
     const [message, setMessage] = useState(null);
     const [error, setError] = useState(null);
@@ -51,6 +52,7 @@ export default function Settings({ t }) {
     );
 
     return (
+        <div className="space-y-4">
         <form onSubmit={save} className="space-y-4">
             <div className="grid gap-4 lg:grid-cols-2">
                 <div className="card space-y-3">
@@ -126,5 +128,7 @@ export default function Settings({ t }) {
                 {error && <span className="text-sm text-bad">{error}</span>}
             </div>
         </form>
+        <Access t={t} lang={lang} />
+        </div>
     );
 }

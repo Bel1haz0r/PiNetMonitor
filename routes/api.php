@@ -4,6 +4,10 @@ use App\Http\Controllers\ApiController;
 use Illuminate\Support\Facades\Route;
 
 Route::controller(ApiController::class)->group(function () {
+    Route::get('health', 'health');
+    Route::get('access', 'access');
+    Route::post('access/tokens', 'createToken');
+    Route::delete('access/tokens/{token}', 'revokeToken');
     Route::get('status', 'status');
     Route::get('sessions', 'sessions');
     Route::post('sessions', 'newSession');
